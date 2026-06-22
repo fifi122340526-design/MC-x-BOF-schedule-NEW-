@@ -1,0 +1,334 @@
+<!DOCTYPE html>
+<html lang="zh">
+
+<head>
+
+<link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Noto+Sans+TC:wght@400;700&display=swap" rel="stylesheet">
+
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+<title>MC X BOF schedule</title>
+
+<style>
+
+body{
+  margin:0;
+  font-family:"Noto Sans TC", sans-serif;
+  background:#0f0f10;
+  color:#fff;
+}
+
+/* HEADER */
+header{
+  position:sticky;
+  top:0;
+  background:rgba(24,24,27,0.9);
+  backdrop-filter: blur(10px);
+  padding:14px 16px;
+  border-bottom:1px solid #222;
+}
+
+h1{
+  font-family:"Bebas Neue", sans-serif;
+  font-size:32px;
+  margin:0;
+  letter-spacing:2px;
+}
+
+.weather{
+  font-size:13px;
+  opacity:0.85;
+  margin-top:4px;
+}
+
+/* LAYOUT */
+.container{
+  padding:14px;
+  max-width:900px;
+  margin:auto;
+}
+
+/* CARD */
+.card{
+  background:#16171c;
+  padding:14px;
+  border-radius:16px;
+  margin-bottom:14px;
+  border:1px solid #222;
+}
+
+.day-title{
+  color:#ff6b3d;
+  margin-bottom:10px;
+  font-weight:600;
+}
+
+/* TASK */
+.task{
+  background:#0f1116;
+  padding:10px;
+  border-radius:12px;
+  margin-bottom:12px;
+  display:flex;
+  flex-direction:column;
+  gap:8px;
+}
+
+.row{
+  display:flex;
+  align-items:center;
+  gap:10px;
+}
+
+.text{
+  flex:1;
+  outline:none;
+}
+
+/* BUTTONS */
+.add-btn{
+  background:#2563eb;
+  color:#fff;
+  border:none;
+  padding:6px 10px;
+  border-radius:6px;
+  margin-bottom:10px;
+}
+
+.del{
+  background:#ef4444;
+  border:none;
+  color:#fff;
+  padding:4px 8px;
+  border-radius:6px;
+}
+
+.map-btn{
+  font-size:12px;
+  background:#2563eb;
+  padding:4px 8px;
+  border-radius:6px;
+  color:#fff;
+  text-decoration:none;
+}
+
+/* INPUTS */
+.map-input{
+  width:100%;
+  font-size:12px;
+  padding:6px;
+  border-radius:6px;
+  border:1px solid #333;
+  background:#0b0c10;
+  color:#fff;
+}
+
+/* NOTE */
+.note-toggle{
+  font-size:12px;
+  color:#aaa;
+  cursor:pointer;
+}
+
+.note-box{
+  display:none;
+}
+
+.note-box.open{
+  display:block;
+}
+
+.note-box textarea{
+  width:100%;
+  min-height:60px;
+  background:#0b0c10;
+  color:#fff;
+  border:1px solid #333;
+  border-radius:8px;
+  padding:6px;
+  font-size:12px;
+  resize:vertical;
+}
+
+</style>
+
+</head>
+
+<body>
+
+<header>
+  <h1>🇰🇷 🎬 MC x BOF schedule</h1>
+  <div class="weather" id="weather">Loading weather...</div>
+</header>
+
+<div class="container" id="app"></div>
+
+<script>
+
+/* ---------------- DATA ---------------- */
+
+function uid(){
+  return Math.random().toString(36).substr(2,9);
+}
+
+let data = JSON.parse(localStorage.getItem("bof_final")) || {
+  "6/26 DAY1": [
+    {id:uid(),text:"✈ Flight IT606",map:"",note:""},
+    {id:uid(),text:"Hotel Check-in",map:"",note:""}
+  ],
+  "6/27 DAY2": [
+    {id:uid(),text:"BOF Shooting",map:"",note:""}
+  ],
+  "6/28 DAY3": [
+    {id:uid(),text:"Golden Hour",map:"",note:""}
+  ],
+  "6/29 DAY4": [
+    {id:uid(),text:"Haeundae Beach",map:"",note:""}
+  ],
+  "6/30 DAY5": [
+    {id:uid(),text:"Return Flight",map:"",note:""}
+  ]
+};
+
+function save(){
+  localStorage.setItem("bof_final", JSON.stringify(data));
+}
+
+/* ---------------- UPDATE ---------------- */
+
+function updateText(day,id,val){
+  const t = data[day].find(x=>x.id===id);
+  if(t) t.text = val;
+  save();
+}
+
+function updateMap(day,id,val){
+  const t = data[day].find(x=>x.id===id);
+  if(t) t.map = val;
+  save();
+}
+
+function updateNote(day,id,val){
+  const t = data[day].find(x=>x.id===id);
+  if(t) t.note = val;
+  save();
+}
+
+/* ---------------- ADD / DELETE ---------------- */
+
+function addTask(day){
+  data[day].push({
+    id:uid(),
+    text:"New Task",
+    map:"",
+    note:""
+  });
+  save();
+  render();
+}
+
+function deleteTask(day,id){
+  data[day] = data[day].filter(x=>x.id!==id);
+  save();
+  render();
+}
+
+/* ---------------- NOTE TOGGLE ---------------- */
+
+function toggleNote(el){
+  el.nextElementSibling.classList.toggle("open");
+}
+
+/* ---------------- RENDER ---------------- */
+
+function render(){
+  const app = document.getElementById("app");
+  app.innerHTML = "";
+
+  Object.keys(data).forEach(day=>{
+    let html = `
+      <div class="card">
+        <div class="day-title">${day}</div>
+        <button class="add-btn" onclick="addTask('${day}')">＋ Add Task</button>
+    `;
+
+    data[day].forEach(t=>{
+
+      html += `
+        <div class="task">
+
+          <div class="row">
+
+            <div class="text" contenteditable
+              oninput="updateText('${day}','${t.id}',this.innerText)">
+              ${t.text}
+            </div>
+
+            ${
+              t.map
+              ? `<a class="map-btn" href="${t.map}" target="_blank">MAP</a>`
+              : `<span style="opacity:.3;font-size:12px;">NO MAP</span>`
+            }
+
+            <button class="del" onclick="deleteTask('${day}','${t.id}')">X</button>
+
+          </div>
+
+          <input class="map-input"
+            value="${t.map||''}"
+            oninput="updateMap('${day}','${t.id}',this.value)">
+
+          <div class="note-toggle" onclick="toggleNote(this)">
+            📌 Memo
+          </div>
+
+          <div class="note-box">
+            <textarea
+              oninput="updateNote('${day}','${t.id}',this.value)">${t.note || ""}</textarea>
+          </div>
+
+        </div>
+      `;
+    });
+
+    html += `</div>`;
+    app.innerHTML += html;
+  });
+}
+
+/* ---------------- WEATHER (FIXED BACK) ---------------- */
+
+async function loadWeather(){
+  try{
+    const API_KEY = "0780a699fb30ed3433239cd983965700";
+
+    const url =
+      "https://api.openweathermap.org/data/2.5/weather?lat=35.1796&lon=129.0756&units=metric&appid=" + API_KEY;
+
+    const res = await fetch(url);
+    const w = await res.json();
+
+    console.log("weather:", w); // 👈 很重要
+
+    if(w.main){
+      document.getElementById("weather").innerText =
+        `🌤 Busan ${w.main.temp}°C ｜ Humidity ${w.main.humidity}%`;
+    } else {
+      document.getElementById("weather").innerText =
+        "🌤 Weather error (check console)";
+    }
+
+  }catch(e){
+    document.getElementById("weather").innerText =
+      "🌤 Weather failed";
+  }
+}
+
+render();
+loadWeather();
+
+</script>
+
+</body>
+</html>
